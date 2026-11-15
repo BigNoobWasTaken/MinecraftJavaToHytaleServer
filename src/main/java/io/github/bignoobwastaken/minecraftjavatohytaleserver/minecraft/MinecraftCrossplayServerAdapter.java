@@ -44,6 +44,7 @@ import java.util.Objects;
 
 public class MinecraftCrossplayServerAdapter extends ServerAdapter {
     private MinecraftClientConnection connection;
+    private int tempViewDistance;
 
     static {
         ViaHytalePlatform hytalePlatform = new ViaHytalePlatform();
@@ -100,9 +101,11 @@ public class MinecraftCrossplayServerAdapter extends ServerAdapter {
 
                         session.send(new ClientboundSystemChatPacket(msg, false));
                     }
-                    case ServerboundClientInformationPacket serverboundClientInformationPacket -> MinecraftCrossplayServerAdapter.this.connection.setViewDistance(serverboundClientInformationPacket.getRenderDistance());
+                    case ServerboundClientInformationPacket serverboundClientInformationPacket ->
+                            MinecraftCrossplayServerAdapter.this.tempViewDistance = serverboundClientInformationPacket.getRenderDistance();
                     case ServerboundFinishConfigurationPacket finishConfigurationPacket -> {
                         MinecraftCrossplayServerAdapter.this.connection = new MinecraftClientConnection(session);
+                        MinecraftCrossplayServerAdapter.this.connection.setViewDistance(MinecraftCrossplayServerAdapter.this.tempViewDistance);
                         MinecraftCrossplayServerAdapter.this.connection.createHytalePlayer();
                     }
                     default -> {}

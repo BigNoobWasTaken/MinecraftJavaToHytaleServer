@@ -44,7 +44,6 @@ import java.util.Objects;
 
 public class MinecraftCrossplayServerAdapter extends ServerAdapter {
     private MinecraftClientConnection connection;
-    private int tempViewDistance;
 
     static {
         ViaHytalePlatform hytalePlatform = new ViaHytalePlatform();
@@ -80,36 +79,14 @@ public class MinecraftCrossplayServerAdapter extends ServerAdapter {
         final ViaInjector injector = Via.getManager().getInjector();
         event.getSession().getChannel().pipeline().addBefore(NetworkConstants.CODEC_NAME, ViaCodecHandler.NAME, new ViaCodecHandler(connection1));
 
+        MinecraftCrossplayServerAdapter.this.connection = new MinecraftClientConnection(event.getSession());
+
         event.getSession().addListener(new SessionAdapter() {
             private boolean tagsUpdateDone;
             @Override
             public void packetReceived(Session session, Packet packet) {
                 if (MinecraftCrossplayServerAdapter.this.connection != null)
                     MinecraftServerPacketHandlerRegistry.INSTANCE.handlePacket(packet, MinecraftCrossplayServerAdapter.this.connection);
-                switch (packet) {
-                    case ServerboundChatPacket chatPacket -> {
-                        GameProfile profile = session.getFlag(MinecraftConstants.PROFILE_KEY);
-                        //log.info("{}: {}", profile.getName(), chatPacket.getMessage());
-
-                        Component msg = Component.text("Hello, ")
-                                .color(NamedTextColor.GREEN)
-                                .append(Component.text(profile.getName())
-                                        .color(NamedTextColor.AQUA)
-                                        .decorate(TextDecoration.UNDERLINED))
-                                .append(Component.text("!")
-                                        .color(NamedTextColor.GREEN));
-
-                        session.send(new ClientboundSystemChatPacket(msg, false));
-                    }
-                    case ServerboundClientInformationPacket serverboundClientInformationPacket ->
-                            MinecraftCrossplayServerAdapter.this.tempViewDistance = serverboundClientInformationPacket.getRenderDistance();
-                    case ServerboundFinishConfigurationPacket finishConfigurationPacket -> {
-                        MinecraftCrossplayServerAdapter.this.connection = new MinecraftClientConnection(session);
-                        MinecraftCrossplayServerAdapter.this.connection.setViewDistance(MinecraftCrossplayServerAdapter.this.tempViewDistance);
-                        MinecraftCrossplayServerAdapter.this.connection.createHytalePlayer();
-                    }
-                    default -> {}
-                }
             }
 
             @Override

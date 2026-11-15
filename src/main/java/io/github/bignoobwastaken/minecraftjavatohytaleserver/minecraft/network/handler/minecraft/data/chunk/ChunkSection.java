@@ -5,6 +5,7 @@ import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.h
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.EmptyPalette;
 import io.netty.buffer.ByteBuf;
 import lombok.Getter;
+import lombok.Setter;
 
 @Getter
 public class ChunkSection implements ChunkSectionImpl {
@@ -13,6 +14,11 @@ public class ChunkSection implements ChunkSectionImpl {
     private final short nonAirBlocks;
     private final DataPalette blockPalette;
     private final DataPalette biomePalette;
+
+    @Setter
+    private boolean blocksLoaded;
+    @Setter
+    private boolean fluidsLoaded;
 
     public ChunkSection(short nonAirBlocks, DataPalette blockPalette) {
         this.nonAirBlocks = nonAirBlocks;

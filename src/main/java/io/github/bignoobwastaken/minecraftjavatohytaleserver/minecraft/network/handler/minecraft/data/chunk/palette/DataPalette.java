@@ -3,13 +3,15 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 import io.netty.buffer.ByteBuf;
 import lombok.Getter;
 
+import java.util.BitSet;
+
 public abstract class DataPalette {
     private final int bitsPerEntry;
     private final int[] blocksData = new int[4096];
     @Getter
     private short nonAirBlocks = 0;
 
-    public DataPalette(int bitsPerEntry) {
+    protected DataPalette(int bitsPerEntry) {
         this.bitsPerEntry = bitsPerEntry;
     }
 
@@ -17,21 +19,30 @@ public abstract class DataPalette {
     protected abstract int getPaletteBlockId(int index);
     protected abstract void innerSerialize(ByteBuf buffer);
 
+    public static DataPalette getPalette(int bitsPerEntry) {
+        if (bitsPerEntry == 0) return new EmptyPalette(0);
+        if (bitsPerEntry <= 8) return new IndirectPalette(Math.clamp(4, bitsPerEntry, 8));
+        if (bitsPerEntry < 16) return new DirectPalette();
+        throw new RuntimeException("Palette bit too large");
+    }
+
     public void set(int index, int blockId) {
         if (blockId != 0) nonAirBlocks++;
-        blocksData[index] = bitsPerEntry == 15 ? blockId : getPaletteIndex(blockId);
+        blocksData[index] = this.getPaletteIndex(blockId);
+    }
+
+    public int get(int index) {
+        return this.getPaletteBlockId(blocksData[index]);
     }
 
     public void serialize(ByteBuf buffer) {
         buffer.writeByte(bitsPerEntry);
         innerSerialize(buffer);
 
-        if (bitsPerEntry == 0) {
-            return;
-        }
+        if (bitsPerEntry == 0) return;
 
         int entriesPerLong = 64 / bitsPerEntry;
-        int numLongs = (blocksData.length + entriesPerLong - 1) / entriesPerLong;
+        int numLongs = Math.ceilDiv(blocksData.length, entriesPerLong);
 
         long[] dataArray = new long[numLongs];
 

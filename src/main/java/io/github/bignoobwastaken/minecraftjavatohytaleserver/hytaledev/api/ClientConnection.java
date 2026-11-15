@@ -39,7 +39,7 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
 
     private final ChunkBuffer chunkBuffer = new ChunkBuffer();
 
-    private int viewDistance = 16;
+    private int viewDistance;
     private float health;
 
     private boolean initialized;
@@ -170,11 +170,31 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
         @Setter
         private ChunkCoordIntPair lastChunkSent;
 
+        @Deprecated
         public void addChunkSection(ChunkCoordIntPair chunkCoords, int y, S section) {
             if (!chunks.containsKey(chunkCoords)) chunks.put(chunkCoords, ClientConnection.this.newChunk(chunkCoords));
             C chunk = chunks.get(chunkCoords);
-            chunk.addChunkSection(section, y);
-            if (ClientConnection.this.initialized) sendChunk(chunk);
+            chunk.setChunkSection(section, ClientConnection.this.yDiffSubChunk(y));
+            if (ClientConnection.this.initialized) ClientConnection.this.sendChunk(chunk);
+            else pendingChunks.add(chunk);
+        }
+
+        public S getChunkSection(ChunkCoordIntPair chunkCoords, int y) {
+            if (!chunks.containsKey(chunkCoords)) chunks.put(chunkCoords, ClientConnection.this.newChunk(chunkCoords));
+            C chunk = chunks.get(chunkCoords);
+            return chunk.getChunkSections()[ClientConnection.this.yDiffSubChunk(y)];
+        }
+
+        public void setChunkSection(ChunkCoordIntPair chunkCoords, int y, S section) {
+            if (!chunks.containsKey(chunkCoords)) chunks.put(chunkCoords, ClientConnection.this.newChunk(chunkCoords));
+            C chunk = chunks.get(chunkCoords);
+            chunk.setChunkSection(section, ClientConnection.this.yDiffSubChunk(y));
+        }
+
+        public void sendChunk(ChunkCoordIntPair chunkCoords) {
+            if (!chunks.containsKey(chunkCoords)) return;
+            C chunk = chunks.get(chunkCoords);
+            if (ClientConnection.this.initialized) ClientConnection.this.sendChunk(chunk);
             else pendingChunks.add(chunk);
         }
 
@@ -186,6 +206,8 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
             pendingChunks.forEach(ClientConnection.this::sendChunk);
         }
     }
+
+    protected abstract int yDiffSubChunk(int y);
 
     protected abstract C newChunk(ChunkCoordIntPair chunkCoords);
 

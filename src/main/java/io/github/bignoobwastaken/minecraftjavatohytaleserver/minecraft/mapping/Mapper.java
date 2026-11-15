@@ -21,7 +21,7 @@ public abstract class Mapper<K> {
 
     public Mapper(String fileName) {
         this.fileName = fileName;
-        this.jsonConfig = new JsonConfig(fileName);
+        this.jsonConfig = new JsonConfig("/mappings/" + fileName);
     }
 
     public void loadMappings() {

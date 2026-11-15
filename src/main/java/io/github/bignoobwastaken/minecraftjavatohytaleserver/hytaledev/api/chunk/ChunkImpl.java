@@ -17,8 +17,8 @@ public abstract class ChunkImpl<S extends ChunkSectionImpl> {
         this.chunkSections = chunkSections;
     }
 
-    public final void addChunkSection(S section, int y) {
-        chunkSections[y+START_EMPTY_SECTIONS] = section;
+    public final void setChunkSection(S section, int y) {
+        chunkSections[y] = section;
     }
 
     public static ChunkCoordIntPair getChunkCoords(double x, double z) {

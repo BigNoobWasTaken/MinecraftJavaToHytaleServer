@@ -211,6 +211,11 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
     }
 
     @Override
+    protected int yDiffSubChunk(int y) {
+        return y + 4;
+    }
+
+    @Override
     protected Chunk newChunk(ChunkCoordIntPair chunkCoords) {
         return new Chunk(chunkCoords);
     }

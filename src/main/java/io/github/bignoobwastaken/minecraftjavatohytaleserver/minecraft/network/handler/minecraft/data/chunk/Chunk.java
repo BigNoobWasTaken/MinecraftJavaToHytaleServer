@@ -2,6 +2,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkCoordIntPair;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkImpl;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.EmptyPalette;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import lombok.Getter;
@@ -15,10 +16,14 @@ public class Chunk extends ChunkImpl<ChunkSection> {
     private static final int MIN_HEIGHT = -64;
     private static final int START_EMPTY_SECTIONS = 4;
 
+    public static ChunkSection getNewEmptyAir() {
+        return new ChunkSection((short) 0, new EmptyPalette(0));
+    }
+
     public Chunk(ChunkCoordIntPair chunkCoords) {
         super(chunkCoords, new ChunkSection[SECTION_COUNT]);
 
-        Arrays.fill(this.getChunkSections(), ChunkSection.EMPTY_AIR);
+        Arrays.fill(this.getChunkSections(), getNewEmptyAir());
     }
 
     public byte[] getChunkSectionData() {

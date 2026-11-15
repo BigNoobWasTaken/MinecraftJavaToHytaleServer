@@ -1,0 +1,16 @@
+{
+  "Unmapped_Value": "water",
+  "Empty": "air",
+
+  "_comment_misc_blocks": "--- MISC BLOCKS ---",
+  "Fluid_Water": "water",
+  "Fluid_Water_Test": "water",
+  "Fluid_Lava": "lava",
+  "Fluid_Slime": "slime_block",
+  "Fluid_Slime_Red": "slime_block",
+  "Fluid_Poison": "water",
+  "Fluid_Tar": "water",
+
+  "_comment_soils": "--- SOILS ---",
+  "Soil_Mud": "mud"
+}

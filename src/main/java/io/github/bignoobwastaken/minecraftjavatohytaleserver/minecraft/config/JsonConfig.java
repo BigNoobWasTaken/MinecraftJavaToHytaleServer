@@ -18,7 +18,7 @@ public class JsonConfig {
 
     public JsonConfig(String path) {
         if (!path.endsWith(".json")) path = path + ".json";
-        this.path = "/mappings/" + path;
+        this.path = path;
         //this.configFile = new File(ModdingConstant.PATH + "/mappings", path);
         load();
     }

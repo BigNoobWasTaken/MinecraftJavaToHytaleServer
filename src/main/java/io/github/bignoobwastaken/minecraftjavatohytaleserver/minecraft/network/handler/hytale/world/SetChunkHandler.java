@@ -31,8 +31,12 @@ public class SetChunkHandler implements PacketHandler<SetChunk> {
                         int newZ = packet.z * 2 + dz;
 
                         ChunkCoordIntPair chunkCoords = new ChunkCoordIntPair(newX, newZ);
+                        ChunkSection currentChunkSection = chunkBuffer.getChunkSection(chunkCoords, newY);
+                        currentChunkSection.setBlocksLoaded(true);
 
-                        chunkBuffer.addChunkSection(chunkCoords, newY, ChunkSection.EMPTY_AIR);
+                        //chunkBuffer.setChunkSection(chunkCoords, newY, ChunkSection.EMPTY_AIR);
+                        if (currentChunkSection.isFluidsLoaded())
+                            chunkBuffer.sendChunk(chunkCoords);
                     }
                 }
             }
@@ -50,8 +54,6 @@ public class SetChunkHandler implements PacketHandler<SetChunk> {
 
         buf1.release();
 
-        int bitsPerEntry = this.getBitsPerEntry(hyPalette.getPaletteSize());
-
         for (int dy = 0; dy < 2; dy++) {
             for (int dz = 0; dz < 2; dz++) {
                 for (int dx = 0; dx < 2; dx++) {
@@ -60,13 +62,19 @@ public class SetChunkHandler implements PacketHandler<SetChunk> {
                     int newZ = packet.z * 2 + dz;
 
                     ChunkCoordIntPair chunkCoords = new ChunkCoordIntPair(newX, newZ);
+                    ChunkSection currentChunkSection = chunkBuffer.getChunkSection(chunkCoords, newY);
 
                     if (chunkSectionPaletteType.equals(PaletteType.Empty)) {
-                        chunkBuffer.addChunkSection(chunkCoords, newY, ChunkSection.EMPTY_AIR);
+                        //chunkBuffer.setChunkSection(chunkCoords, newY, ChunkSection.EMPTY_AIR);
+                        currentChunkSection.setBlocksLoaded(true);
+                        if (currentChunkSection.isFluidsLoaded())
+                            chunkBuffer.sendChunk(chunkCoords);
                         continue;
                     }
 
-                    DataPalette mcPalette = new IndirectPalette(bitsPerEntry);
+                    DataPalette currentChunkPalette = currentChunkSection.getBlockPalette();
+                    int bitsPerEntry = getBitsPerEntry(hyPalette.getPaletteSize() + currentChunkSection.getNonAirBlocks());
+                    DataPalette mcPalette = DataPalette.getPalette(bitsPerEntry);
 
                     for (int localY = 0; localY < 16; localY++) {
                         for (int localZ = 0; localZ < 16; localZ++) {
@@ -82,13 +90,21 @@ public class SetChunkHandler implements PacketHandler<SetChunk> {
                                 int hytaleBlockId = hyPalette.getBlock(sourceIndex);
                                 int minecraftBlockId = MappingRegistry.INSTANCE.getBlockMapper().getMapping(hytaleBlockId);
 
+                                int minecraftFluidId = currentChunkPalette.get(localIndex);
+
                                 mcPalette.set(localIndex, minecraftBlockId);
+                                if (minecraftBlockId == 0) mcPalette.set(localIndex, minecraftFluidId);
                             }
                         }
                     }
 
                     ChunkSection section = new ChunkSection(mcPalette.getNonAirBlocks(), mcPalette);
-                    chunkBuffer.addChunkSection(chunkCoords, newY, section);
+                    section.setBlocksLoaded(true);
+                    section.setFluidsLoaded(currentChunkSection.isFluidsLoaded());
+                    chunkBuffer.setChunkSection(chunkCoords, newY, section);
+                    currentChunkSection.setBlocksLoaded(true);
+                    if (section.isBlocksLoaded() && section.isFluidsLoaded())
+                        chunkBuffer.sendChunk(chunkCoords);
                 }
             }
         }
@@ -96,8 +112,7 @@ public class SetChunkHandler implements PacketHandler<SetChunk> {
 
     //public static void testGPU(KernelContext ctx) {}
 
-    public int getBitsPerEntry(int size) {
-        int bitsPerEntry = 0x1f - Integer.numberOfLeadingZeros(size);
-        return Math.max(4, bitsPerEntry);
+    private static int getBitsPerEntry(int size) {
+        return 0x1f - Integer.numberOfLeadingZeros(size);
     }
 }

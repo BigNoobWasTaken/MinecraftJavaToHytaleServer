@@ -69,9 +69,12 @@ public final class HytaleClientPacketHandlerRegistry extends HandlerRegistry<ToC
         // world
         this.addHandler(JoinWorld.class, new JoinWorldHandler());
         this.addHandler(SetChunk.class, new SetChunkHandler());
+        this.addHandler(SetFluids.class, new SetFluidsHandler());
         this.addHandler(UnloadChunk.class, new UnloadChunkHandler());
         this.addHandler(ServerSetBlock.class, new ServerSetBlockHandler());
         this.addHandler(ServerSetBlocks.class, new ServerSetBlocksHandler());
+        this.addHandler(ServerSetFluid.class, new ServerSetFluidHandler());
+        this.addHandler(ServerSetFluids.class, new ServerSetFluidsHandler());
         this.addHandler(UpdateBlockDamage.class, new UpdateBlockDamageHandler());
         this.addHandler(UpdateTime.class, new UpdateTimeHandler());
     }

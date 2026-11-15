@@ -1,11 +1,11 @@
 {
     "Group": "BigNoobWasTaken",
     "Name": "MinecraftJavaToHytaleServer",
-    "Version": "0.0.3",
+    "Version": "0.0.4",
     "Description": "Just a Hytale mod that can connect Minecraft Java client to Hytale server",
     "Authors": [
         {
-            "Name": "_67_",
+            "Name": "BigNoobWasTaken",
             "Email": "minecraftnoob.0256@gmail.com",
             "Url": "https://github.com/BigNoobWasTaken/"
         }

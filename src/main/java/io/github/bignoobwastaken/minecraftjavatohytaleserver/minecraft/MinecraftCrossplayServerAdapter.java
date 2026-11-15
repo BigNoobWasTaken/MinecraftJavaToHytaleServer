@@ -31,6 +31,7 @@ import org.geysermc.mcprotocollib.network.event.session.SessionAdapter;
 import org.geysermc.mcprotocollib.network.packet.Packet;
 import org.geysermc.mcprotocollib.protocol.MinecraftConstants;
 import org.geysermc.mcprotocollib.protocol.packet.common.clientbound.ClientboundUpdateTagsPacket;
+import org.geysermc.mcprotocollib.protocol.packet.common.serverbound.ServerboundClientInformationPacket;
 import org.geysermc.mcprotocollib.protocol.packet.configuration.clientbound.ClientboundFinishConfigurationPacket;
 import org.geysermc.mcprotocollib.protocol.packet.configuration.clientbound.ClientboundRegistryDataPacket;
 import org.geysermc.mcprotocollib.protocol.packet.configuration.serverbound.ServerboundFinishConfigurationPacket;
@@ -82,7 +83,7 @@ public class MinecraftCrossplayServerAdapter extends ServerAdapter {
             private boolean tagsUpdateDone;
             @Override
             public void packetReceived(Session session, Packet packet) {
-                if (connection != null)
+                if (MinecraftCrossplayServerAdapter.this.connection != null)
                     MinecraftServerPacketHandlerRegistry.INSTANCE.handlePacket(packet, MinecraftCrossplayServerAdapter.this.connection);
                 switch (packet) {
                     case ServerboundChatPacket chatPacket -> {
@@ -99,6 +100,7 @@ public class MinecraftCrossplayServerAdapter extends ServerAdapter {
 
                         session.send(new ClientboundSystemChatPacket(msg, false));
                     }
+                    case ServerboundClientInformationPacket serverboundClientInformationPacket -> MinecraftCrossplayServerAdapter.this.connection.setViewDistance(serverboundClientInformationPacket.getRenderDistance());
                     case ServerboundFinishConfigurationPacket finishConfigurationPacket -> {
                         MinecraftCrossplayServerAdapter.this.connection = new MinecraftClientConnection(session);
                         MinecraftCrossplayServerAdapter.this.connection.createHytalePlayer();

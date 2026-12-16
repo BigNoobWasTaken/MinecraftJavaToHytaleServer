@@ -260,7 +260,7 @@ public abstract class ClientConnection<
         ChannelFuture future = this.getChannel().eventLoop().register(hyChannel).syncUninterruptibly();
         this.hytaleChannel = hyChannel;
         PlayerAuthentication authentication = new PlayerAuthentication(this.getUuid(), this.getUsername());
-        ProtocolVersion protocolVersion = new ProtocolVersion(-1356075132);
+        ProtocolVersion protocolVersion = new ProtocolVersion(ProtocolSettings.PROTOCOL_CRC); // -1356075132
         SetupPacketHandler setupHandler = new SetupPacketHandler(
                 new NettyChannelConnectionWrapper(hyChannel),
                 protocolVersion,

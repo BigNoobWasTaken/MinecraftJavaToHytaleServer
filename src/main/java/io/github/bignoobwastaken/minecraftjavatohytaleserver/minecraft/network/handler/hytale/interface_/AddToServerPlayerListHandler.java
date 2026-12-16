@@ -26,7 +26,7 @@ public class AddToServerPlayerListHandler implements PacketHandler<AddToServerPl
 
             GameProfile playerConnection = MinecraftConnectionMap.INSTANCE.getProfile(packet.players[i].uuid);
             if (playerConnection != null) {
-                playerInfo.setProfile(connection.getSession().getPacketProtocol().getProfile());
+                playerInfo.setProfile(playerConnection);
             } else {
                 playerInfo.setProfile(new GameProfile(packet.players[i].uuid, username));
             }

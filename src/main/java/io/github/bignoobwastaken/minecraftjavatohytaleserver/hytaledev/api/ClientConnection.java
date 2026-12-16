@@ -272,7 +272,7 @@ public abstract class ClientConnection<
         HytaleServerConfig.TimeoutProfile timeouts = HytaleServer.get().getConfig().getConnectionTimeouts();
         HANDLER_INIT_STAGE_METHOD.invoke(setupHandler, "initial", timeouts.getInitial(), (BooleanSupplier) () -> true);
         setupHandler.registered(null);
-        Universe.get().addPlayer(new NettyChannelConnectionWrapper(hyChannel), "en-us", protocolVersion, authentication, this.viewDistance * 16);
+        //Universe.get().addPlayer(new NettyChannelConnectionWrapper(hyChannel), "en-us", protocolVersion, authentication, this.viewDistance * 16);
     }
 
     private final ExecutorService workerPool = Executors.newFixedThreadPool(16);

@@ -30,7 +30,7 @@ public abstract class Goal {
         if (startRunnable != null) startRunnable.run();
         start();
 
-        task = HytaleServer.SCHEDULED_EXECUTOR.scheduleAtFixedRate(() -> {
+        task = HytaleServer.get().getTaskScheduler().scheduleAtFixedRate(() -> {
             if (shouldExecute()) {
                 if (eachTickRunnable != null) eachTickRunnable.run();
                 tick();

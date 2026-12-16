@@ -12,6 +12,7 @@ import com.viaversion.viaversion.platform.ViaChannelInitializer;
 import com.viaversion.viaversion.platform.ViaCodecHandler;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.MinecraftServerPacketHandlerRegistry;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftConnectionMap;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.viaversion.ViaHytalePlatform;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.viaversion.ViaHytalePlatformLoader;
 import net.kyori.adventure.key.Key;
@@ -37,6 +38,7 @@ import org.geysermc.mcprotocollib.protocol.packet.configuration.clientbound.Clie
 import org.geysermc.mcprotocollib.protocol.packet.configuration.serverbound.ServerboundFinishConfigurationPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSystemChatPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.ServerboundChatPacket;
+import org.geysermc.mcprotocollib.protocol.packet.login.clientbound.ClientboundLoginFinishedPacket;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -92,12 +94,12 @@ public class MinecraftCrossplayServerAdapter extends ServerAdapter {
             @Override
             public void packetSending(PacketSendingEvent event) {
                 switch (event.getPacket()) {
-                    case ClientboundRegistryDataPacket registryDataPacket -> {
-                        if (Objects.equals(registryDataPacket.getRegistry(), Key.key("minecraft:enchantment")) ||
-                                Objects.equals(registryDataPacket.getRegistry(), Key.key("minecraft:dialog")))
+                    case ClientboundRegistryDataPacket packet -> {
+                        if (Objects.equals(packet.getRegistry(), Key.key("minecraft:enchantment")) ||
+                                Objects.equals(packet.getRegistry(), Key.key("minecraft:dialog")))
                             event.setCancelled(true);
                     }
-                    case ClientboundFinishConfigurationPacket clientboundFinishConfigurationPacket -> {
+                    case ClientboundFinishConfigurationPacket packet -> {
                         if (connection1.getProtocolInfo().protocolVersion().olderThan(ProtocolVersion.v1_21_11)) return;
                         ClientboundUpdateTagsPacket clientboundUpdateTagsPacket = new ClientboundUpdateTagsPacket();
                         Map<Key, Map<Key, int[]>> tags = clientboundUpdateTagsPacket.getTags();
@@ -110,7 +112,8 @@ public class MinecraftCrossplayServerAdapter extends ServerAdapter {
                         event.getSession().send(clientboundUpdateTagsPacket);
                         while (!this.tagsUpdateDone);
                     }
-                    case ClientboundUpdateTagsPacket clientboundUpdateTagsPacket -> this.tagsUpdateDone = true;
+                    case ClientboundLoginFinishedPacket packet -> MinecraftConnectionMap.INSTANCE.setProfile(packet.getProfile().getId(), packet.getProfile());
+                    case ClientboundUpdateTagsPacket packet -> this.tagsUpdateDone = true;
                     default -> {}
                 }
             }

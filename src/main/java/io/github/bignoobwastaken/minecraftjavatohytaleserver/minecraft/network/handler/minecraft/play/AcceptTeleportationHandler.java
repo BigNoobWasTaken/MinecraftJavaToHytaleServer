@@ -12,9 +12,18 @@ public class AcceptTeleportationHandler implements PacketHandler<ServerboundAcce
         byte id = (byte) packet.getId();
         if (connection.getTpConfirmations().get(id) == null) return;
 
-        ClientMovement ackTpPacket = new ClientMovement();
-        ackTpPacket.teleportAck = new TeleportAck(id);
-        ackTpPacket.absolutePosition = connection.getTpConfirmations().get(id);
+        ClientMovement ackTpPacket = new ClientMovement(
+                null,
+                null,
+                connection.getTpConfirmations().get(id).position,
+                connection.getTpConfirmations().get(id).bodyOrientation,
+                connection.getTpConfirmations().get(id).lookOrientation,
+                new TeleportAck(id),
+                null,
+                null,
+                0,
+                null
+        );
         connection.getHytaleChannel().sendPacket(ackTpPacket);
 
         connection.getTpConfirmations().remove(id);

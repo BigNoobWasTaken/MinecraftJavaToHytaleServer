@@ -6,18 +6,18 @@ import com.hypixel.hytale.component.Store;
 import com.hypixel.hytale.math.vector.Rotation3f;
 import com.hypixel.hytale.math.vector.Rotation3fc;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.MappingRegistry;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.hytale.HytaleUtil;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.interaction.InteractionContext;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.interaction.InteractionExtractorResponse;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.interaction.InteractionManager;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.HytaleUtil;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.hytale.interaction.InteractionContext;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.hytale.interaction.InteractionExtractorResponse;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.hytale.interaction.InteractionManager;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.entity.Entity;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.entity.TextEntity;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.entity.goal.impl.ParabolicMoveGoal;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.item.ItemStackUtil;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.FieldAccessor;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.MethodAccessor;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.Reflections;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.FieldAccessor;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.MethodAccessor;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.Reflections;
 import net.kyori.adventure.key.Key;
 import org.checkerframework.checker.nullness.compatqual.NonNullDecl;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.EquipmentSlot;
@@ -110,15 +110,16 @@ public class EntityManager {
                     if (healthUpdates == null) continue;
                     float health = connection.getHealth();
                     for (EntityStatUpdate statUpdate : healthUpdates) {
-                        switch (statUpdate.op) {
-                            case Init, Set -> connection.setHealth(statUpdate.value);
-                            case Reset -> connection.setHealth(100);
-                            case Add -> connection.setHealth(health+statUpdate.value);
-                            case Remove -> connection.setHealth(health-statUpdate.value);
+                        switch (statUpdate) {
+                            case EntityStatInitUpdate update -> connection.setHealth(update.value);
+                            case EntityStatSetUpdate update -> connection.setHealth(update.value);
+                            case EntityStatResetUpdate update -> connection.setHealth(100);
+                            case EntityStatAddUpdate update -> connection.setHealth(health + update.amount);
                             /*case PutModifier -> {
                                 System.out.println("amount modifier: " + statUpdate.modifier.amount);
                                 System.out.println("type modifier: " + statUpdate.modifier.calculationType.name());
                             }*/
+                            default -> {}
                         }
                     }
 
@@ -170,11 +171,12 @@ public class EntityManager {
                         if (healthUpdates == null) continue;
                         float health = entity.getHealth();
                         for (EntityStatUpdate statUpdate : healthUpdates) {
-                            switch (statUpdate.op) {
-                                case Init, Set -> entity.setHealth(statUpdate.value);
-                                case Reset -> entity.setHealth(100);
-                                case Add -> entity.setHealth(health+statUpdate.value);
-                                case Remove -> entity.setHealth(health-statUpdate.value);
+                            switch (statUpdate) {
+                                case EntityStatInitUpdate update -> connection.setHealth(update.value);
+                                case EntityStatSetUpdate update -> connection.setHealth(update.value);
+                                case EntityStatResetUpdate update -> connection.setHealth(100);
+                                case EntityStatAddUpdate update -> connection.setHealth(health + update.amount);
+                                default -> {}
                             }
                         }
 
@@ -288,13 +290,14 @@ public class EntityManager {
                     if (healthUpdates == null) continue;
 
                     for (EntityStatUpdate statUpdate : healthUpdates) {
-                        switch (statUpdate.op) {
-                            case Reset -> {
+                        switch (statUpdate) {
+                            case EntityStatResetUpdate update -> {
                                 entity.setHealth(100);
                                 entity.despawn(connection);
                                 entity.spawn(connection);
                                 entity.sendMetadata(connection);
                             }
+                            default -> {}
                         }
                     }
 
@@ -502,8 +505,8 @@ public class EntityManager {
 
                 Vector3d knockbackVec = knockback.calculateVector(
                         attackerPos,
-                        attackerDirection.yaw(),
-                        targetPos
+                        targetPos,
+                        attackerDirection.yaw()
                 ).mul(knockbackMultiplier[0]);
 
                 knockbackComponent.setVelocity(knockbackVec);

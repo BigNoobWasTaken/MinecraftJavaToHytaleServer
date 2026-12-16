@@ -1,7 +1,7 @@
 {
     "Group": "BigNoobWasTaken",
     "Name": "MinecraftJavaToHytaleServer",
-    "Version": "0.0.5",
+    "Version": "0.0.6",
     "Description": "Just a Hytale mod that can connect Minecraft Java client to Hytale server",
     "Authors": [
         {
@@ -19,7 +19,7 @@
     "OptionalDependencies": {
         
     },
-    "ServerVersion": ">=0.7.0 <0.8.0",
+    "ServerVersion": ">=0.8.0 <0.9.0",
     "Main": "io.github.bignoobwastaken.minecraftjavatohytaleserver.MinecraftServerCreationPlugin",
     "UpdateChecker": {
         "CurseForge": "1796342"

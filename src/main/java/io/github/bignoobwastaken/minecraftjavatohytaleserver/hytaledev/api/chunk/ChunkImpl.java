@@ -2,6 +2,8 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chun
 
 import lombok.Getter;
 
+import java.util.List;
+
 @Getter
 public abstract class ChunkImpl<S extends ChunkSectionImpl> {
     private static final int SECTION_COUNT = 24;
@@ -10,18 +12,18 @@ public abstract class ChunkImpl<S extends ChunkSectionImpl> {
     private static final int START_EMPTY_SECTIONS = 4;
 
     private final ChunkCoordIntPair chunkCoords;
-    private final S[] chunkSections;
+    private final List<S> chunkSections;
 
-    protected ChunkImpl(ChunkCoordIntPair chunkCoords, S[] chunkSections) {
+    protected ChunkImpl(ChunkCoordIntPair chunkCoords, List<S> chunkSections) {
         this.chunkCoords = chunkCoords;
         this.chunkSections = chunkSections;
     }
 
-    public final void setChunkSection(S section, int y) {
-        chunkSections[y] = section;
+    public final void setChunkSection(int y, S section) {
+        this.getChunkSections().set(y, section);
     }
 
-    public static ChunkCoordIntPair getChunkCoords(double x, double z) {
-        return new ChunkCoordIntPair((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4);
+    public final S getChunkSection(int y) {
+        return this.getChunkSections().get(y);
     }
 }

@@ -3,7 +3,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 import com.hypixel.hytale.protocol.packets.player.SetClientId;
 import com.hypixel.hytale.server.core.universe.Universe;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.hytale.HytaleUtil;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.HytaleUtil;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import net.kyori.adventure.key.Key;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.GameMode;

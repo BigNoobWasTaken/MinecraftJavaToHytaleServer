@@ -2,18 +2,19 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import com.hypixel.hytale.logger.HytaleLogger;
 import com.hypixel.hytale.protocol.*;
-import com.hypixel.hytale.server.core.io.netty.NettyUtil;
+import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.ClientConnection;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.blockbreak.BlockBreakManager;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.blockbreak.BlockBreakTracker;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.use.UseManager;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.MappingRegistry;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.hytale.HytaleClientPacketHandlerRegistry;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.Chunk;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkCoordIntPair;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.ChunkSection;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.entity.Entity;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.gui.ContainerGui;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.hytale.HytaleUtil;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.manager.blockbreak.BlockBreakManager;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.manager.blockbreak.BlockBreakTracker;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.manager.inventory.InventoryCursor;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.HytaleUtil;
 import io.netty.channel.*;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -22,19 +23,26 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.geysermc.mcprotocollib.network.Session;
 import org.geysermc.mcprotocollib.protocol.MinecraftConstants;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.Attribute;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.AttributeType;
+import org.geysermc.mcprotocollib.protocol.data.game.entity.player.Animation;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.GameMode;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.PlayerSpawnInfo;
 import org.geysermc.mcprotocollib.protocol.data.game.level.LightUpdateData;
+import org.geysermc.mcprotocollib.protocol.data.game.level.block.BlockChangeEntry;
 import org.geysermc.mcprotocollib.protocol.data.game.level.block.BlockEntityInfo;
+import org.geysermc.mcprotocollib.protocol.data.game.level.event.BreakBlockEventData;
+import org.geysermc.mcprotocollib.protocol.data.game.level.event.LevelEventType;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.GameEvent;
 import org.geysermc.mcprotocollib.protocol.data.game.level.notify.RespawnScreenValue;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundCommandsPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundRespawnPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.ClientboundSystemChatPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundAnimatePacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.ClientboundUpdateAttributesPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundBlockChangedAckPacket;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket;
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundGameEventPacket;
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundLevelChunkWithLightPacket;
-import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundSetChunkCacheCenterPacket;
+import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.*;
 
 import java.io.UnsupportedEncodingException;
 import java.math.BigInteger;
@@ -44,7 +52,7 @@ import java.util.logging.Level;
 
 @Getter
 @Setter
-public class MinecraftClientConnection extends ClientConnection<ChunkSection, Chunk> {
+public class MinecraftClientConnection extends ClientConnection<ChunkSection, Chunk, Entity, ContainerGui> {
     private String pendingUsername;
     private byte[] pendingVerifyToken;
 
@@ -55,20 +63,49 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
 
     private long lastAnimation;
 
-    private String lastAttackInteraction;
-    private long lastBreakTime = 0;
-    private InventoryCursor cursor = new InventoryCursor();
-    private Map<Integer, Entity> spawnedEntities = new HashMap<>();
-
     private Map<String, Long> itemIdsCooldowns = new HashMap<>();
-    private final Map<Byte, Position> tpConfirmations = new HashMap<>();
-    private BlockBreakTracker blockBreakTracker;
 
-    private InventorySection cachedHotbar;
-    private InventorySection cachedStorage;
-    private InventorySection cachedArmor;
+    private final Map<Byte, ModelTransform> tpConfirmations = new HashMap<>();
 
-    private ContainerGui openedGui;
+    private final UseManager useManager = new UseManager() {
+        @Override
+        public void animate() {
+            ClientboundAnimatePacket swingArmPacket = new ClientboundAnimatePacket(MinecraftClientConnection.this.getNetworkId(), Animation.CRITICAL_HIT);
+            MinecraftClientConnection.this.getSession().send(swingArmPacket);
+        }
+    };
+
+    private final BlockBreakManager blockBreakManager = new BlockBreakManager(this) {
+        @Override
+        public void blockChanged(BlockBreakTracker tracker) {
+            BlockChangeEntry blockChangeEntry = new BlockChangeEntry(tracker.position, 0);
+            ClientboundBlockUpdatePacket blockUpdatePacket = new ClientboundBlockUpdatePacket(blockChangeEntry);
+            MinecraftClientConnection.this.getSession().send(blockUpdatePacket);
+        }
+
+        @Override
+        protected void blockDestroyed(BlockBreakTracker tracker, com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType blockType) {
+            BlockChangeEntry blockChangeEntry = new BlockChangeEntry(tracker.position, 0);
+            ClientboundBlockUpdatePacket blockUpdatePacket = new ClientboundBlockUpdatePacket(blockChangeEntry);
+
+            ClientboundBlockChangedAckPacket ackPacket = new ClientboundBlockChangedAckPacket(tracker.sequence);
+            int blockStateId = MappingRegistry.INSTANCE.getBlockMapper().getMapping(BlockType.getAssetMap().getIndex(blockType.getId()));
+            ClientboundLevelEventPacket levelEventPacket = new ClientboundLevelEventPacket(LevelEventType.from(2001), tracker.position, new BreakBlockEventData(blockStateId));
+
+            MinecraftClientConnection.this.getSession().send(ackPacket);
+            MinecraftClientConnection.this.getSession().send(blockUpdatePacket);
+            MinecraftClientConnection.this.getSession().send(levelEventPacket);
+        }
+
+        @Override
+        public void changePlayerMiningSpeed() {
+            List<Attribute> properties = new ArrayList<>();
+            properties.add(new Attribute(AttributeType.Builtin.BLOCK_BREAK_SPEED, 0.0));
+
+            ClientboundUpdateAttributesPacket packet = new ClientboundUpdateAttributesPacket(MinecraftClientConnection.this.getNetworkId(), properties);
+            MinecraftClientConnection.this.getSession().send(packet);
+        }
+    };
 
     @Getter(AccessLevel.NONE)
     @Setter(AccessLevel.NONE)
@@ -106,19 +143,11 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
         this.session.disconnect(reason);
     }
 
-    public void cleanup() {
-        if (this.getHytaleChannel() != null && this.getHytaleChannel().isOpen()) {
-            NettyUtil.closeApplicationConnection(this.getHytaleChannel());
-        }
-        if (this.blockBreakTracker != null) this.blockBreakTracker.cancel();
-        this.setHytaleChannel(null);
-    }
-
     public void checkLastCenterChunk(double x, double z) {
-        ChunkCoordIntPair newChunk = Chunk.getChunkCoords(x, z);
+        ChunkCoordIntPair newChunk = ChunkCoordIntPair.getChunkCoords(x, z);
         if (newChunk.equals(this.getChunkBuffer().getLastChunkSent())) return;
 
-        ClientboundSetChunkCacheCenterPacket centerChunkPacket = new ClientboundSetChunkCacheCenterPacket(newChunk.getX(), newChunk.getZ());
+        ClientboundSetChunkCacheCenterPacket centerChunkPacket = new ClientboundSetChunkCacheCenterPacket(newChunk.x(), newChunk.z());
         this.session.send(centerChunkPacket);
         this.getChunkBuffer().setLastChunkSent(newChunk);
     }
@@ -164,17 +193,17 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
         ClientboundCommandsPacket commandsPacket = new ClientboundCommandsPacket(new MinecraftCommandsConverter().getCommandNodes(), 0);
         this.session.send(commandsPacket);
 
-        ChunkCoordIntPair chunkCoords = Chunk.getChunkCoords(x, z);
-        ClientboundSetChunkCacheCenterPacket centerChunkPacket = new ClientboundSetChunkCacheCenterPacket(chunkCoords.getX(), chunkCoords.getZ());
+        ChunkCoordIntPair chunkCoords = ChunkCoordIntPair.getChunkCoords(x, z);
+        ClientboundSetChunkCacheCenterPacket centerChunkPacket = new ClientboundSetChunkCacheCenterPacket(chunkCoords.x(), chunkCoords.z());
         this.session.send(centerChunkPacket);
         this.getChunkBuffer().setLastChunkSent(chunkCoords);
 
-        this.getChunkBuffer().sendPendingChunks();
+        this.setReadyToPlay(true);
     }
 
     @Override
     protected void changePlayerMiningSpeed() {
-        BlockBreakManager.INSTANCE.changePlayerMiningSpeed(this);
+        this.getBlockBreakManager().changePlayerMiningSpeed();
     }
 
     public void inGameSystemMessage(String message, String... vars) {
@@ -204,7 +233,6 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
         return message.replaceAll("&([0-9a-fk-or])", "§$1");
     }
 
-    @Deprecated
     @Override
     protected Channel getChannel() {
         return this.session.getChannel();
@@ -259,8 +287,8 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
         );
 
         ClientboundLevelChunkWithLightPacket packet = new ClientboundLevelChunkWithLightPacket(
-                chunk.getChunkCoords().getX(),
-                chunk.getChunkCoords().getZ(),
+                chunk.getChunkCoords().x(),
+                chunk.getChunkCoords().z(),
                 chunk.getChunkSectionData(),
                 new HashMap<>(),
                 new BlockEntityInfo[0],
@@ -279,23 +307,4 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
         return this.session.getFlag(MinecraftConstants.PROFILE_KEY).getName();
     }
 
-    public void addSpawnedEntity(int id, Entity entity) {
-        spawnedEntities.put(id, entity);
-    }
-
-    public boolean isEntitySpawned(int id) {
-        return spawnedEntities.containsKey(id);
-    }
-
-    public Map<Integer, Entity> getEntities() {
-        return Collections.unmodifiableMap(getSpawnedEntities());
-    }
-
-    public Entity getSpawnedEntity(int id) {
-        return spawnedEntities.get(id);
-    }
-
-    public void removeEntities(int[] ids) {
-        for (int id : ids) spawnedEntities.remove(id);
-    }
 }

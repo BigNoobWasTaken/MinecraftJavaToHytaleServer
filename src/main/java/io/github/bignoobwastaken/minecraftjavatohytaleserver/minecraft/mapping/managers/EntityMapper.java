@@ -1,9 +1,8 @@
 package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.managers;
 
 import com.google.gson.JsonObject;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.Mapper;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.GsonUtil;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.Logger;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.mapping.Mapper;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.GsonUtil;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -11,6 +10,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
 
 public class EntityMapper extends Mapper<String> {
     private static final String MINECRAFT_DATA_FILE = "/mappings/entities_minecraft_data.json";
@@ -34,7 +34,7 @@ public class EntityMapper extends Mapper<String> {
         loadMinecraftData();
 
         if (minecraftData == null) {
-            Logger.ERROR.log("Failed to load Minecraft data, cannot preload IDs");
+            MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Failed to load Minecraft data, cannot preload IDs");
             return;
         }
 
@@ -48,7 +48,7 @@ public class EntityMapper extends Mapper<String> {
         }
 
         long elapsed = System.currentTimeMillis() - startTime;
-        Logger.INFO.log("Pre-loaded " + loaded + "/" + stringIds.size() + " Minecraft entity protocol IDs in " + elapsed + "ms");
+        MINECRAFT_LOADER_LOGGER.at(Level.INFO).log("Pre-loaded " + loaded + "/" + stringIds.size() + " Minecraft entity protocol IDs in " + elapsed + "ms");
     }
 
     @Override
@@ -68,7 +68,7 @@ public class EntityMapper extends Mapper<String> {
 
         try (InputStream inputStream = getClass().getResourceAsStream(MINECRAFT_DATA_FILE)) {
             if (inputStream == null) {
-                Logger.ERROR.log("Minecraft data file not found: " + MINECRAFT_DATA_FILE);
+                MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Minecraft data file not found: " + MINECRAFT_DATA_FILE);
                 return;
             }
 
@@ -76,7 +76,7 @@ public class EntityMapper extends Mapper<String> {
             minecraftData = GsonUtil.GSON.fromJson(reader, JsonObject.class);
 
         } catch (Exception e) {
-            Logger.ERROR.log("Failed to load Minecraft data: " + e.getMessage());
+            MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Failed to load Minecraft data: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -97,7 +97,7 @@ public class EntityMapper extends Mapper<String> {
             return entityData.get("protocol_id").getAsInt();
 
         } catch (Exception e) {
-            Logger.ERROR.log("Error extracting protocol ID for " + minecraftStringId + ": " + e.getMessage());
+            MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Error extracting protocol ID for " + minecraftStringId + ": " + e.getMessage());
         }
 
         return -1;

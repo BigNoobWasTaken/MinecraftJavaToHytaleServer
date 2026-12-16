@@ -16,8 +16,13 @@ import com.hypixel.hytale.server.core.universe.Universe;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkCoordIntPair;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkImpl;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkSectionImpl;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.MethodAccessor;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.Reflections;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.blockbreak.BlockBreakTracker;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.inventory.InventoryCursor;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.netty.NettyChannelConnectionWrapper;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.netty.NettyUtilWrapper;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.netty.PlayerChannelHandlerWrapper;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.MethodAccessor;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.Reflections;
 import io.netty.channel.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -25,12 +30,20 @@ import lombok.Setter;
 import java.net.SocketAddress;
 import java.time.Duration;
 import java.util.*;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.CompletionStage;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.BooleanSupplier;
 
 @Getter
 @Setter
-public abstract class ClientConnection<S extends ChunkSectionImpl, C extends ChunkImpl<S>> {
+public abstract class ClientConnection<
+        CHUNK_SECTION_TYPE extends ChunkSectionImpl,
+        CHUNK_TYPE extends ChunkImpl<CHUNK_SECTION_TYPE>,
+        ENTITY_TYPE,
+        CONTAINER_GUI_TYPE> {
     private static final MethodAccessor HANDLER_INIT_STAGE_METHOD = Reflections.getMethod(PacketHandler.class, "initStage", String.class, Duration.class, BooleanSupplier.class);
     private HytaleChannel hytaleChannel;
 
@@ -43,9 +56,26 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
     private float health;
 
     private boolean initialized;
+    private final CompletableFuture<Void> initializedFuture = new CompletableFuture<>();
     private final MovementStates movementStates = new MovementStates();
 
-    private AtomicInteger clientChainId = new AtomicInteger(0);
+    private Map<Integer, ENTITY_TYPE> spawnedEntities = new HashMap<>();
+    private final Map<Integer, CONTAINER_GUI_TYPE> openedGui = new HashMap<>();
+
+    private final AtomicInteger clientChainId = new AtomicInteger(0);
+    private volatile boolean readyToPlay;
+    private final CompletableFuture<Void> readyToPlayFuture = new CompletableFuture<>();
+
+    private BlockBreakTracker blockBreakTracker;
+    private long lastBreakTime = 0;
+
+    private String lastAttackInteraction;
+
+    private final InventoryCursor cursor = new InventoryCursor();
+
+    private InventorySection cachedHotbar;
+    private InventorySection cachedStorage;
+    private InventorySection cachedArmor;
 
     public class HytaleChannel extends AbstractChannel {
         private boolean closed;
@@ -132,7 +162,7 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
 
         @Override
         public boolean isActive() {
-            return ClientConnection.this.getChannel().isActive() || !closed;
+            return ClientConnection.this.getChannel().isActive() || !this.closed;
         }
 
         @Override
@@ -141,8 +171,8 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
         }
 
         public PacketHandler getPacketHandler() {
-            ChannelHandler channelHandler = this.pipeline().get(NettyUtil.HANDLER);
-            return channelHandler instanceof PlayerChannelHandler playerChannelHandler ? playerChannelHandler.getHandler() : null;
+            ChannelHandler channelHandler = this.pipeline().get(NettyUtilWrapper.HANDLER);
+            return channelHandler instanceof PlayerChannelHandlerWrapper playerChannelHandler ? playerChannelHandler.getHandler() : null;
         }
 
         public void sendPacket(ToServerPacket packet) {
@@ -163,57 +193,58 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
     protected abstract Channel getChannel();
 
     public class ChunkBuffer {
-        private final Map<ChunkCoordIntPair, C> chunks = new HashMap<>();
+        private final Map<ChunkCoordIntPair, CHUNK_TYPE> chunks = new HashMap<>();
         //private final Map<ChunkCoordIntPair, Integer> chunksYCoords = new HashMap<>();
-        private final List<C> pendingChunks = new ArrayList<>();
+        private final List<CHUNK_TYPE> pendingChunks = new ArrayList<>();
         @Getter
         @Setter
         private ChunkCoordIntPair lastChunkSent;
 
         @Deprecated
-        public void addChunkSection(ChunkCoordIntPair chunkCoords, int y, S section) {
+        public void addChunkSection(ChunkCoordIntPair chunkCoords, int y, CHUNK_SECTION_TYPE section) {
             if (!chunks.containsKey(chunkCoords)) chunks.put(chunkCoords, ClientConnection.this.newChunk(chunkCoords));
-            C chunk = chunks.get(chunkCoords);
-            chunk.setChunkSection(section, ClientConnection.this.yDiffSubChunk(y));
+            CHUNK_TYPE chunk = chunks.get(chunkCoords);
+            chunk.setChunkSection(ClientConnection.this.yDiffSubChunk(y), section);
             if (ClientConnection.this.initialized) ClientConnection.this.sendChunk(chunk);
             else pendingChunks.add(chunk);
         }
 
-        public S getChunkSection(ChunkCoordIntPair chunkCoords, int y) {
+        public CHUNK_SECTION_TYPE getChunkSection(ChunkCoordIntPair chunkCoords, int y) {
             if (!chunks.containsKey(chunkCoords)) chunks.put(chunkCoords, ClientConnection.this.newChunk(chunkCoords));
-            C chunk = chunks.get(chunkCoords);
-            return chunk.getChunkSections()[ClientConnection.this.yDiffSubChunk(y)];
+            CHUNK_TYPE chunk = chunks.get(chunkCoords);
+            return chunk.getChunkSection(ClientConnection.this.yDiffSubChunk(y));
         }
 
-        public void setChunkSection(ChunkCoordIntPair chunkCoords, int y, S section) {
+        public void setChunkSection(ChunkCoordIntPair chunkCoords, int y, CHUNK_SECTION_TYPE section) {
             if (!chunks.containsKey(chunkCoords)) chunks.put(chunkCoords, ClientConnection.this.newChunk(chunkCoords));
-            C chunk = chunks.get(chunkCoords);
-            chunk.setChunkSection(section, ClientConnection.this.yDiffSubChunk(y));
+            CHUNK_TYPE chunk = chunks.get(chunkCoords);
+            chunk.setChunkSection(ClientConnection.this.yDiffSubChunk(y), section);
         }
 
         public void sendChunk(ChunkCoordIntPair chunkCoords) {
             if (!chunks.containsKey(chunkCoords)) return;
-            C chunk = chunks.get(chunkCoords);
+            CHUNK_TYPE chunk = chunks.get(chunkCoords);
             if (ClientConnection.this.initialized) ClientConnection.this.sendChunk(chunk);
             else pendingChunks.add(chunk);
         }
 
         public void removeChunk(ChunkCoordIntPair chunkCoords) {
-            C chunk = chunks.remove(chunkCoords);
+            CHUNK_TYPE chunk = chunks.remove(chunkCoords);
         }
 
         public void sendPendingChunks() {
             pendingChunks.forEach(ClientConnection.this::sendChunk);
+            pendingChunks.clear();
         }
     }
 
     protected abstract int yDiffSubChunk(int y);
 
-    protected abstract C newChunk(ChunkCoordIntPair chunkCoords);
+    protected abstract CHUNK_TYPE newChunk(ChunkCoordIntPair chunkCoords);
 
     protected abstract void handlePacket(ToClientPacket packet);
 
-    protected abstract void sendChunk(C chunk);
+    protected abstract void sendChunk(CHUNK_TYPE chunk);
 
     protected abstract UUID getUuid();
 
@@ -231,23 +262,51 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
         PlayerAuthentication authentication = new PlayerAuthentication(this.getUuid(), this.getUsername());
         ProtocolVersion protocolVersion = new ProtocolVersion(-1356075132);
         SetupPacketHandler setupHandler = new SetupPacketHandler(
-                new NettyUtil.NettyChannelConnection(hyChannel),
+                new NettyChannelConnectionWrapper(hyChannel),
                 protocolVersion,
                 "en-us",
                 authentication
         );
-        hyChannel.pipeline().addLast(NettyUtil.HANDLER, new PlayerChannelHandler(setupHandler));
+        hyChannel.pipeline().addLast(NettyUtilWrapper.HANDLER, new PlayerChannelHandlerWrapper(setupHandler));
 
         HytaleServerConfig.TimeoutProfile timeouts = HytaleServer.get().getConfig().getConnectionTimeouts();
         HANDLER_INIT_STAGE_METHOD.invoke(setupHandler, "initial", timeouts.getInitial(), (BooleanSupplier) () -> true);
         setupHandler.registered(null);
-        //Universe.get().addPlayer(new NettyUtil.NettyChannelConnection(), "en-us", protocolVersion, authentication, 0);
+        Universe.get().addPlayer(new NettyChannelConnectionWrapper(hyChannel), "en-us", protocolVersion, authentication, this.viewDistance * 16);
+    }
+
+    private final ExecutorService workerPool = Executors.newFixedThreadPool(16);
+
+    public void setInitialized(boolean initialized) {
+        this.initialized = initialized;
+        if (initialized) {
+            this.initializedFuture.complete(null);
+        }
+    }
+
+    public CompletionStage<Void> whenInitialized() {
+        return this.initializedFuture;
     }
 
     public void respawn(double x, double y, double z, float yaw, float pitch) {
         Direction direction = new Direction(yaw, pitch, 0);
 
         this.respawnSendPackets(x, y, z, direction);
+
+        if (this.readyToPlay)
+            this.respawn1(x, y, z, direction);
+        else
+            this.readyToPlayFuture.thenRunAsync(() -> this.respawn1(x, y, z, direction), this.workerPool);
+    }
+
+    public void setReadyToPlay(boolean readyToPlay) {
+        this.readyToPlay = readyToPlay;
+        if (readyToPlay)
+            this.readyToPlayFuture.complete(null);
+    }
+
+    private void respawn1(double x, double y, double z, Direction direction) {
+        this.getChunkBuffer().sendPendingChunks();
 
         ClientReady hytaleClientReadyPacket = new ClientReady(false, true);
         this.getHytaleChannel().sendPacket(hytaleClientReadyPacket);
@@ -258,17 +317,56 @@ public abstract class ClientConnection<S extends ChunkSectionImpl, C extends Chu
 
         this.changePlayerMiningSpeed();
 
-        ClientMovement clientMovementPacket = new ClientMovement(movementStates, null, new Position(x, y, z), direction, direction, null, null, new Vector3d(0, 0, 0), 0, null);
+        ClientMovement clientMovementPacket = new ClientMovement(
+                this.movementStates,
+                null,
+                new Position(x, y, z),
+                direction,
+                direction,
+                null,
+                null,
+                new Vector3d(0, 0, 0),
+                0,
+                null
+        );
         this.getHytaleChannel().sendPacket(clientMovementPacket);
 
-        if (!this.initialized) {
+        if (!this.isInitialized()) {
             //List<String> message = HyCraft.get().getConfigManager().getMain().getJoinMessage();
             //this.inGameSystemMessage(message, "username", username);
-            this.initialized = true;
+            this.setInitialized(true);
         }
+    }
+
+    public void cleanup() {
+        if (this.getHytaleChannel() != null && this.getHytaleChannel().isOpen()) {
+            NettyUtilWrapper.closeApplicationConnection(this.getHytaleChannel());
+        }
+        if (this.blockBreakTracker != null) this.blockBreakTracker.cancel();
+        this.setHytaleChannel(null);
     }
 
     protected abstract void respawnSendPackets(double x, double y, double z, Direction direction);
 
     protected abstract void changePlayerMiningSpeed();
+
+    public void addSpawnedEntity(int id, ENTITY_TYPE entity) {
+        spawnedEntities.put(id, entity);
+    }
+
+    public boolean isEntitySpawned(int id) {
+        return spawnedEntities.containsKey(id);
+    }
+
+    public Map<Integer, ENTITY_TYPE> getEntities() {
+        return Collections.unmodifiableMap(spawnedEntities);
+    }
+
+    public ENTITY_TYPE getSpawnedEntity(int id) {
+        return spawnedEntities.get(id);
+    }
+
+    public void removeEntities(int[] ids) {
+        for (int id : ids) spawnedEntities.remove(id);
+    }
 }

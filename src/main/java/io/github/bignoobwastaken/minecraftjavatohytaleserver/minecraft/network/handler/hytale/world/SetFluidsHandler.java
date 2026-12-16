@@ -20,7 +20,7 @@ public class SetFluidsHandler implements PacketHandler<SetFluids> {
     public void handle(SetFluids packet, MinecraftClientConnection connection) {
         byte[] chunkData = packet.data;
 
-        ClientConnection<ChunkSection, Chunk>.ChunkBuffer chunkBuffer = connection.getChunkBuffer();
+        MinecraftClientConnection.ChunkBuffer chunkBuffer = connection.getChunkBuffer();
 
         if (chunkData == null) {
             for (int dy = 0; dy < 2; dy++) {

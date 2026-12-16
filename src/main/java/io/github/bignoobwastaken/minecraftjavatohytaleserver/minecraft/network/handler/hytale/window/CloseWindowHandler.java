@@ -8,6 +8,6 @@ import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.p
 public class CloseWindowHandler implements PacketHandler<CloseWindow> {
     @Override
     public void handle(CloseWindow packet, MinecraftClientConnection connection) {
-        GuiManager.INSTANCE.closeGui(connection, false);
+        GuiManager.INSTANCE.closeGui(connection, packet.id, false);
     }
 }

@@ -1,6 +1,5 @@
 package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.gui;
 
-import com.hypixel.hytale.protocol.packets.window.CloseWindow;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -15,7 +14,6 @@ import java.util.Set;
 @AllArgsConstructor
 @Getter
 public class ContainerGui {
-    private final int id;
     private final String title;
     private final int size;
     private final Map<Integer, ItemStack> items;
@@ -23,11 +21,6 @@ public class ContainerGui {
 
     public boolean onClick(MinecraftClientConnection connection, int slot, ContainerActionType mode) {
         return invalidSlots.contains(slot);
-    }
-
-    public void onClose(MinecraftClientConnection connection) {
-        CloseWindow packet = new CloseWindow(id);
-        connection.getHytaleChannel().sendPacket(packet);
     }
 
     public ContainerType getType() {

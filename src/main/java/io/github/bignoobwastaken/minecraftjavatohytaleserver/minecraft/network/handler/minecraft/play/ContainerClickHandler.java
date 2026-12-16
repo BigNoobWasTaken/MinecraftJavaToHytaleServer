@@ -26,7 +26,7 @@ public class ContainerClickHandler implements PacketHandler<ServerboundContainer
             if (entity == null) return;
 
             if (packet.getContainerId() != 0) {
-                GuiManager.INSTANCE.clickGui(connection, store, entityRef, packet.getSlot(), packet.getAction(), packet.getParam());
+                GuiManager.INSTANCE.clickGui(connection, packet.getContainerId(), store, entityRef, packet.getSlot(), packet.getAction(), packet.getParam());
             } else {
                 InventoryManager.INSTANCE.handleClick(connection, store, entityRef, (short) packet.getSlot(), packet.getParam(), packet.getAction());
             }

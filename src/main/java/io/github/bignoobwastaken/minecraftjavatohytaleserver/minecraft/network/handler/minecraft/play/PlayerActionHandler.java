@@ -8,7 +8,6 @@ import com.hypixel.hytale.server.core.inventory.ItemStack;
 import com.hypixel.hytale.server.core.universe.world.World;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.manager.blockbreak.BlockBreakManager;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.PlayerAction;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundPlayerActionPacket;
@@ -16,10 +15,11 @@ import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.Serv
 public class PlayerActionHandler implements PacketHandler<ServerboundPlayerActionPacket> {
     @Override
     public void handle(ServerboundPlayerActionPacket packet, MinecraftClientConnection connection) {
-        if (packet.getAction().name().endsWith("DIGGING"))
-            BlockBreakManager.INSTANCE.handle(connection, packet.getPosition(), packet.getAction(), packet.getSequence());
-        else if (packet.getAction().name().startsWith("DROP"))
-            handleItemDrop(packet.getAction(), connection);
+        switch (packet.getAction()) {
+            case START_DIGGING -> connection.getBlockBreakManager().handleStartDigging(packet.getPosition(), packet.getSequence());
+            case CANCEL_DIGGING -> connection.getBlockBreakManager().cancelBreaking();
+            case DROP_ITEM, DROP_ITEM_STACK -> handleItemDrop(packet.getAction(), connection);
+        }
     }
 
     private static void handleItemDrop(PlayerAction type, MinecraftClientConnection connection) {

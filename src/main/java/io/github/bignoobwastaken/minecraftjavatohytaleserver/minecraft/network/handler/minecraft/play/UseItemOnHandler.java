@@ -17,9 +17,9 @@ import com.hypixel.hytale.server.core.universe.world.chunk.section.BlockSection;
 import com.hypixel.hytale.server.core.universe.world.storage.ChunkStore;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import com.hypixel.hytale.server.core.util.UUIDUtil;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.use.UseManager;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.interaction.ForcedLocalClientChain;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.manager.use.UseManager;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.hytale.interaction.ForcedLocalClientChain;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.Hand;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundUseItemOnPacket;
@@ -56,9 +56,9 @@ public class UseItemOnHandler implements PacketHandler<ServerboundUseItemOnPacke
                 ForcedLocalClientChain chain = initChain(interaction, context, blockPosition);
                 interactionManager.queueExecuteChain(chain);
             } else {
-                boolean harvest = UseManager.INSTANCE.harvestBlock(connection, packet.getPosition(), world, store, entityRef);
+                boolean harvest = connection.getUseManager().harvestBlock(packet.getPosition(), world, store, entityRef);
                 if (harvest) return;
-                UseManager.INSTANCE.placeBlock(connection, packet.getPosition(), packet.getFace(), world, store, entityRef);
+                connection.getUseManager().placeBlock(packet.getPosition(), packet.getFace().ordinal(), world, store, entityRef);
             }
         });
     }
@@ -75,7 +75,7 @@ public class UseItemOnHandler implements PacketHandler<ServerboundUseItemOnPacke
     }
 
     private static ForcedLocalClientChain initChain(RootInteraction root, InteractionContext context, BlockPosition blockPosition) {
-        InteractionChainData data = new InteractionChainData(-1, UUIDUtil.EMPTY_UUID, null, null, blockPosition, Integer.MIN_VALUE, null);
+        InteractionChainData data = new InteractionChainData(-1, UUIDUtil.EMPTY_UUID, null, null, -1, blockPosition, Integer.MIN_VALUE, null);
         return new ForcedLocalClientChain(InteractionType.Use, context, data, root, null, false);
     }
 }

@@ -3,11 +3,9 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
-import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
 import com.hypixel.hytale.server.core.asset.type.fluid.Fluid;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.Mapper;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.GsonUtil;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.Logger;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.mapping.Mapper;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.GsonUtil;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;
@@ -15,6 +13,7 @@ import java.nio.charset.StandardCharsets;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.logging.Level;
 
 public class FluidMapper extends Mapper<Integer> {
     private static final String MINECRAFT_DATA_FILE = "/mappings/blocks_minecraft_data.json";
@@ -39,7 +38,7 @@ public class FluidMapper extends Mapper<Integer> {
         loadMinecraftData();
 
         if (minecraftData == null) {
-            Logger.ERROR.log("Failed to load Minecraft data, cannot preload IDs");
+            MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Failed to load Minecraft data, cannot preload IDs");
             return;
         }
 
@@ -53,7 +52,7 @@ public class FluidMapper extends Mapper<Integer> {
         }
 
         long elapsed = System.currentTimeMillis() - startTime;
-        Logger.INFO.log("Pre-loaded " + loaded + "/" + stringIds.size() + " Minecraft block states in " + elapsed + "ms");
+        MINECRAFT_LOADER_LOGGER.at(Level.INFO).log("Pre-loaded " + loaded + "/" + stringIds.size() + " Minecraft block states in " + elapsed + "ms");
     }
 
     @Override
@@ -73,7 +72,7 @@ public class FluidMapper extends Mapper<Integer> {
 
         try (InputStream inputStream = getClass().getResourceAsStream(MINECRAFT_DATA_FILE)) {
             if (inputStream == null) {
-                Logger.ERROR.log("Minecraft data file not found: " + MINECRAFT_DATA_FILE);
+                MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Minecraft data file not found: " + MINECRAFT_DATA_FILE);
                 return;
             }
 
@@ -81,7 +80,7 @@ public class FluidMapper extends Mapper<Integer> {
             minecraftData = GsonUtil.GSON.fromJson(reader, JsonObject.class);
 
         } catch (Exception e) {
-            Logger.ERROR.log("Failed to load Minecraft data: " + e.getMessage());
+            MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Failed to load Minecraft data: " + e.getMessage());
             e.printStackTrace();
         }
     }
@@ -114,7 +113,7 @@ public class FluidMapper extends Mapper<Integer> {
             }
 
         } catch (Exception e) {
-            Logger.ERROR.log("Error extracting state ID for " + minecraftStringId + ": " + e.getMessage());
+            MINECRAFT_LOADER_LOGGER.at(Level.SEVERE).log("Error extracting state ID for " + minecraftStringId + ": " + e.getMessage());
         }
 
         return -1;

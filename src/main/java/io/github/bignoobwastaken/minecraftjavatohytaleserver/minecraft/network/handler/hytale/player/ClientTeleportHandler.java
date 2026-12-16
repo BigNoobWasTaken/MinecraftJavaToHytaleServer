@@ -2,7 +2,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import com.hypixel.hytale.protocol.packets.player.ClientTeleport;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.hytale.HytaleUtil;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.HytaleUtil;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.entity.player.ClientboundPlayerPositionPacket;
 
@@ -29,6 +29,6 @@ public class ClientTeleportHandler implements PacketHandler<ClientTeleport> {
         );
         connection.getSession().send(tpPacket);
 
-        connection.getTpConfirmations().put(packet.teleportId, packet.modelTransform.position);
+        connection.getTpConfirmations().put(packet.teleportId, packet.modelTransform);
     }
 }

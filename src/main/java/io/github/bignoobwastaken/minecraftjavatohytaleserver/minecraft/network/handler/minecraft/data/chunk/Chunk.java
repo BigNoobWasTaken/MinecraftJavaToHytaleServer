@@ -7,7 +7,9 @@ import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import lombok.Getter;
 
+import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 
 @Getter
 public class Chunk extends ChunkImpl<ChunkSection> {
@@ -21,9 +23,7 @@ public class Chunk extends ChunkImpl<ChunkSection> {
     }
 
     public Chunk(ChunkCoordIntPair chunkCoords) {
-        super(chunkCoords, new ChunkSection[SECTION_COUNT]);
-
-        Arrays.fill(this.getChunkSections(), getNewEmptyAir());
+        super(chunkCoords, new ArrayList<>(Collections.nCopies(SECTION_COUNT, getNewEmptyAir())));
     }
 
     public byte[] getChunkSectionData() {

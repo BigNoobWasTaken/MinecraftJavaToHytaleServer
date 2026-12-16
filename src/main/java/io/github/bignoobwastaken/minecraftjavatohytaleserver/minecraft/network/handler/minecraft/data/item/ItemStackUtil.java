@@ -3,8 +3,8 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 import com.hypixel.hytale.protocol.ItemWithAllMetadata;
 import com.hypixel.hytale.server.core.asset.type.item.config.Item;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.MappingRegistry;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.ItemUtil;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.LanguageUtil;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.ItemUtil;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.LanguageUtil;
 import net.kyori.adventure.text.Component;
 import org.geysermc.mcprotocollib.protocol.data.game.item.ItemStack;
 import org.geysermc.mcprotocollib.protocol.data.game.item.component.DataComponentTypes;

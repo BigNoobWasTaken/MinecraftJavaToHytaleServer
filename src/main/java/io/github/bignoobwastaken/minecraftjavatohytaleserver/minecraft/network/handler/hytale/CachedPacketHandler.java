@@ -4,8 +4,8 @@ import com.hypixel.hytale.protocol.CachedPacket;
 import com.hypixel.hytale.protocol.ToClientPacket;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.MethodAccessor;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.util.reflection.Reflections;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.MethodAccessor;
+import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.reflection.Reflections;
 
 import java.lang.foreign.MemorySegment;
 import java.util.HashMap;

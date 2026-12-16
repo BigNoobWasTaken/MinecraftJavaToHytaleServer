@@ -33,9 +33,10 @@ public class JsonConfig {
 //            return;
 //        }
 
-        try (InputStream inputStream = getClass().getResourceAsStream(path)) {
-            assert inputStream != null;
-            InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
+        try (
+                InputStream inputStream = getClass().getResourceAsStream(path);
+                InputStreamReader reader = new InputStreamReader(inputStream, StandardCharsets.UTF_8);
+        ) {
             config = new Gson().fromJson(reader, JsonObject.class);
         } catch (IOException e) {
             e.printStackTrace();

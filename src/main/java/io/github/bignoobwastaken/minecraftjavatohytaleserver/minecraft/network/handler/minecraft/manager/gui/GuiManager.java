@@ -2,6 +2,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import com.hypixel.hytale.component.ComponentAccessor;
 import com.hypixel.hytale.component.Ref;
+import com.hypixel.hytale.protocol.packets.window.CloseWindow;
 import com.hypixel.hytale.server.core.universe.world.storage.EntityStore;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.gui.ContainerGui;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.item.ItemStackUtil;
@@ -22,39 +23,42 @@ public class GuiManager {
     public static final GuiManager INSTANCE = new GuiManager();
     private GuiManager() {}
 
-    public void sendGuiPackets(MinecraftClientConnection connection, ContainerGui gui) {
-        ClientboundOpenScreenPacket packet = new ClientboundOpenScreenPacket(gui.getId(), gui.getType(), Component.text(gui.getTitle()));
-        ClientboundContainerSetContentPacket contentPacket = new ClientboundContainerSetContentPacket(gui.getId(), 0, itemsToList(gui.getItems()), ItemStackUtil.EMPTY);
+    public void sendGuiPackets(MinecraftClientConnection connection, int id) {
+        ContainerGui gui = connection.getOpenedGui().get(id);
+        ClientboundOpenScreenPacket packet = new ClientboundOpenScreenPacket(id, gui.getType(), Component.text(gui.getTitle()));
+        ClientboundContainerSetContentPacket contentPacket = new ClientboundContainerSetContentPacket(id, 0, itemsToList(gui.getItems()), ItemStackUtil.EMPTY);
 
         connection.getSession().send(packet);
         connection.getSession().send(contentPacket);
     }
 
-    public void onCloseGui(MinecraftClientConnection connection) {
-        onCloseGui(connection, true);
+    public void onCloseGui(MinecraftClientConnection connection, int id) {
+        onCloseGui(connection, id, true);
     }
 
-    public void onCloseGui(MinecraftClientConnection connection, boolean triggerOnClose) {
-        ContainerGui gui = connection.getOpenedGui();
+    public void onCloseGui(MinecraftClientConnection connection, int id, boolean triggerOnClose) {
+        ContainerGui gui = connection.getOpenedGui().remove(id);
         if (gui == null) return;
-        if (triggerOnClose) gui.onClose(connection);
-        connection.setOpenedGui(null);
+        if (triggerOnClose) {
+            CloseWindow packet = new CloseWindow(id);
+            connection.getHytaleChannel().sendPacket(packet);
+        }
     }
 
-    public void closeGui(MinecraftClientConnection connection) {
-        closeGui(connection, true);
+    public void closeGui(MinecraftClientConnection connection, int id) {
+        closeGui(connection, id, true);
     }
 
-    public void closeGui(MinecraftClientConnection connection, boolean triggerOnClose) {
-        onCloseGui(connection, triggerOnClose);
-        ClientboundContainerClosePacket packet = new ClientboundContainerClosePacket(0);
+    public void closeGui(MinecraftClientConnection connection, int id, boolean triggerOnClose) {
+        onCloseGui(connection, id, triggerOnClose);
+        ClientboundContainerClosePacket packet = new ClientboundContainerClosePacket(id);
         connection.getSession().send(packet);
     }
 
-    public void clickGui(MinecraftClientConnection connection, ComponentAccessor<EntityStore> store, Ref<EntityStore> ref, int slot, ContainerActionType mode, ContainerAction button) {
-        ContainerGui gui = connection.getOpenedGui();
+    public void clickGui(MinecraftClientConnection connection, int id, ComponentAccessor<EntityStore> store, Ref<EntityStore> ref, int slot, ContainerActionType mode, ContainerAction button) {
+        ContainerGui gui = connection.getOpenedGui().get(id);
         if (gui == null) {
-            closeGui(connection);
+            closeGui(connection, id);
             InventoryManager.INSTANCE.resyncInventory(connection, store, ref);
             return;
         }
@@ -63,11 +67,11 @@ public class GuiManager {
 
         if (cancel) {
             InventoryManager.INSTANCE.resyncInventory(connection, store, ref);
-            sendGuiPackets(connection, gui);
+            sendGuiPackets(connection, id);
             return;
         }
 
-        InventoryManager.INSTANCE.handleContainerClick(connection, store, ref, (short) slot, button, mode, gui.getId(), gui.getGuiSlotCount());
+        InventoryManager.INSTANCE.handleContainerClick(connection, store, ref, (short) slot, button, mode, id, gui.getGuiSlotCount());
     }
 
     public ItemStack[] itemsToList(Map<Integer, ItemStack> items) {

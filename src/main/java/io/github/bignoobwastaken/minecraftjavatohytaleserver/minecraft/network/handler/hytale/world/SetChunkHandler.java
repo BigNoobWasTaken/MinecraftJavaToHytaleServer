@@ -20,7 +20,7 @@ public class SetChunkHandler implements PacketHandler<SetChunk> {
     public void handle(SetChunk packet, MinecraftClientConnection connection) {
         byte[] chunkData = packet.data;
 
-        ClientConnection<ChunkSection, Chunk>.ChunkBuffer chunkBuffer = connection.getChunkBuffer();
+        MinecraftClientConnection.ChunkBuffer chunkBuffer = connection.getChunkBuffer();
 
         if (chunkData == null) {
             for (int dy = 0; dy < 2; dy++) {

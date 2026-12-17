@@ -31,8 +31,8 @@ import java.util.logging.Level;
 
 public record NettyChannelConnectionWrapper(Channel channel) implements ChannelConnection {
     private static final HytaleLogger LOGIN_TIMING_LOGGER = HytaleLogger.get("LoginTiming");
-    private static final AttributeKey<ScheduledFuture<?>> STAGE_TIMEOUT_KEY = AttributeKey.newInstance("STAGE_TIMEOUT");
-    private static final AttributeKey<Long> LOGIN_START_KEY = AttributeKey.newInstance("LOGIN_START");
+    private static final AttributeKey<ScheduledFuture<?>> STAGE_TIMEOUT_KEY = AttributeKey.newInstance("JAVA_STAGE_TIMEOUT");
+    private static final AttributeKey<Long> LOGIN_START_KEY = AttributeKey.newInstance("JAVA_LOGIN_START");
 
     @Override
     public void flush() {

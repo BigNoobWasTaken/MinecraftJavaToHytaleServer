@@ -10,7 +10,7 @@ public record TimeoutContextWrapper(
         long connectionStartNs,
         @Nonnull String playerIdentifier
 ) {
-    public static final AttributeKey<TimeoutContextWrapper> KEY = AttributeKey.newInstance("TIMEOUT_CONTEXT");
+    public static final AttributeKey<TimeoutContextWrapper> KEY = AttributeKey.newInstance("MC_JAVA_TIMEOUT_CONTEXT");
 
     /**
      * Initializes the timeout context for a new connection.

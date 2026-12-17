@@ -2,8 +2,8 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.
 
 import com.google.gson.JsonObject;
 import com.hypixel.hytale.server.core.asset.type.soundevent.config.SoundEvent;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.mapping.Mapper;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.GsonUtil;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.mapping.Mapper;
+import io.github.bignoobwastaken.hytalecrossplayapi.util.GsonUtil;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;

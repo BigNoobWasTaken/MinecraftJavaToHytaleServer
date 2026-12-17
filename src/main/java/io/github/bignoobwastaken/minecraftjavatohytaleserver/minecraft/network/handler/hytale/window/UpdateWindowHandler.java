@@ -2,7 +2,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import com.hypixel.hytale.protocol.packets.window.UpdateWindow;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.hytale.window.WindowManager;
+import io.github.bignoobwastaken.hytalecrossplayapi.manager.hytale.window.WindowManager;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 
 public class UpdateWindowHandler implements PacketHandler<UpdateWindow> {

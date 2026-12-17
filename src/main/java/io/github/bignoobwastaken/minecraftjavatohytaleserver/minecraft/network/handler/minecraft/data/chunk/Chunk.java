@@ -1,14 +1,13 @@
 package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk;
 
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkCoordIntPair;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkImpl;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.chunk.ChunkCoordIntPair;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.chunk.ChunkImpl;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.EmptyPalette;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;
 import lombok.Getter;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 
 @Getter

@@ -3,7 +3,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 import com.hypixel.hytale.protocol.packets.window.OpenWindow;
 import com.hypixel.hytale.protocol.packets.window.WindowType;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.hytale.window.WindowManager;
+import io.github.bignoobwastaken.hytalecrossplayapi.manager.hytale.window.WindowManager;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 
 public class OpenWindowHandler implements PacketHandler<OpenWindow> {

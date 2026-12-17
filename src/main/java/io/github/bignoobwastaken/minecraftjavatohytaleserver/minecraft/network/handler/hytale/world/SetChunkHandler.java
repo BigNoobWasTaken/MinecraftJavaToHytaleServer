@@ -2,15 +2,12 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import com.hypixel.hytale.protocol.packets.world.PaletteType;
 import com.hypixel.hytale.protocol.packets.world.SetChunk;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.ClientConnection;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.MappingRegistry;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.data.HyPalette;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkCoordIntPair;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.Chunk;
+import io.github.bignoobwastaken.hytalecrossplayapi.data.HyPalette;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.chunk.ChunkCoordIntPair;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.ChunkSection;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.DataPalette;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.IndirectPalette;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import io.netty.buffer.ByteBuf;
 import io.netty.buffer.Unpooled;

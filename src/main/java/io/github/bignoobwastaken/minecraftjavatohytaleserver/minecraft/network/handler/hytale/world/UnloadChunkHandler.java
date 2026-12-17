@@ -1,9 +1,9 @@
 package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.hytale.world;
 
 import com.hypixel.hytale.protocol.packets.world.UnloadChunk;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.ClientConnection;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.ClientConnection;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkCoordIntPair;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.chunk.ChunkCoordIntPair;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.clientbound.level.ClientboundForgetLevelChunkPacket;
 

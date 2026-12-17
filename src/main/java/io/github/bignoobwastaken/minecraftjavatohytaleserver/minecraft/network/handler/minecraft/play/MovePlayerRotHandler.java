@@ -3,7 +3,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 import com.hypixel.hytale.protocol.Direction;
 import com.hypixel.hytale.protocol.packets.player.ClientMovement;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.HytaleUtil;
+import io.github.bignoobwastaken.hytalecrossplayapi.util.HytaleUtil;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;
 import org.geysermc.mcprotocollib.protocol.packet.ingame.serverbound.player.ServerboundMovePlayerRotPacket;
 

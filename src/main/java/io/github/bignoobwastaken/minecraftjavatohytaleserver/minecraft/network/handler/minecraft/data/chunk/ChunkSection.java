@@ -1,6 +1,6 @@
 package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk;
 
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.chunk.ChunkSectionImpl;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.chunk.ChunkSectionImpl;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.DataPalette;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.chunk.palette.EmptyPalette;
 import io.netty.buffer.ByteBuf;

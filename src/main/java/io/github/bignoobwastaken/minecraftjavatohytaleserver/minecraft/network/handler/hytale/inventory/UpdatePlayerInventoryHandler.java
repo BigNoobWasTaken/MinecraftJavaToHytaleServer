@@ -3,7 +3,7 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 import com.hypixel.hytale.protocol.InventorySection;
 import com.hypixel.hytale.protocol.ItemWithAllMetadata;
 import com.hypixel.hytale.protocol.packets.inventory.UpdatePlayerInventory;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.manager.other.inventory.InventoryCursor;
+import io.github.bignoobwastaken.hytalecrossplayapi.manager.other.inventory.InventoryCursor;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.PacketHandler;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.handler.minecraft.data.item.ItemStackUtil;
 import io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.player.MinecraftClientConnection;

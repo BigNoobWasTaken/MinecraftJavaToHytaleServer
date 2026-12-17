@@ -1,8 +1,8 @@
 package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.mapping.managers;
 
 import com.google.gson.JsonObject;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.mapping.Mapper;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.GsonUtil;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.mapping.Mapper;
+import io.github.bignoobwastaken.hytalecrossplayapi.util.GsonUtil;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;

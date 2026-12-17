@@ -4,8 +4,8 @@ import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.hypixel.hytale.server.core.asset.type.blocktype.config.BlockType;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.api.mapping.Mapper;
-import io.github.bignoobwastaken.minecraftjavatohytaleserver.hytaledev.util.GsonUtil;
+import io.github.bignoobwastaken.hytalecrossplayapi.api.mapping.Mapper;
+import io.github.bignoobwastaken.hytalecrossplayapi.util.GsonUtil;
 
 import java.io.InputStream;
 import java.io.InputStreamReader;

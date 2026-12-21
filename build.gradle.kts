@@ -45,10 +45,6 @@ repositories {
         url = uri("https://repo.opencollab.dev/maven-releases")
     }
     maven {
-        name = "open collab Repository Maven Snapshots"
-        url = uri("https://repo.opencollab.dev/maven-snapshots")
-    }
-    maven {
         name = "ViaVersion"
         url = uri("https://repo.viaversion.com")
     }

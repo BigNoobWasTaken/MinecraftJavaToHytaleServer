@@ -2,6 +2,8 @@ package io.github.bignoobwastaken.minecraftjavatohytaleserver.minecraft.network.
 
 import com.hypixel.hytale.server.core.HytaleServer;
 import com.hypixel.hytale.server.core.command.system.AbstractCommand;
+import com.hypixel.hytale.server.core.command.system.CommandSender;
+import com.hypixel.hytale.server.core.command.system.arguments.system.AbstractOptionalArg;
 import com.hypixel.hytale.server.core.command.system.arguments.system.Argument;
 import com.hypixel.hytale.server.core.command.system.arguments.system.RequiredArg;
 import com.hypixel.hytale.server.core.command.system.arguments.types.ArgTypes;
@@ -11,29 +13,31 @@ import org.geysermc.mcprotocollib.protocol.data.game.command.CommandNode;
 import org.geysermc.mcprotocollib.protocol.data.game.command.CommandParser;
 import org.geysermc.mcprotocollib.protocol.data.game.command.CommandType;
 import org.geysermc.mcprotocollib.protocol.data.game.command.properties.CommandProperties;
+import org.geysermc.mcprotocollib.protocol.data.game.command.properties.DoubleProperties;
+import org.geysermc.mcprotocollib.protocol.data.game.command.properties.FloatProperties;
+import org.geysermc.mcprotocollib.protocol.data.game.command.properties.IntegerProperties;
 
 import java.util.*;
 
 public class MinecraftCommandsConverter {
-    private final List<CommandNode> nodes = new ArrayList<>();
+    public static final MinecraftCommandsConverter INSTANCE = new MinecraftCommandsConverter();
 
-    {
-        convertCommandsFromHytaleToMinecraft();
-    }
+    private static final Map<String, AbstractCommand> COMMAND_REGISTRATION = HytaleServer.get().getCommandManager().getCommandRegistration();
 
-    private void convertCommandsFromHytaleToMinecraft() {
-        Map<String, AbstractCommand> commandRegistration = HytaleServer.get().getCommandManager().getCommandRegistration();
+    private MinecraftCommandsConverter() {}
 
-        List<Integer> childInt = new ArrayList<>();
-        commandRegistration.values().forEach(command -> {
-            if (command.getName() == null) return;
-            Map<AbstractCommand, Integer> cmdIndex = new IdentityHashMap<>();
-            int idx = buildCommandNode(command, cmdIndex);
+    public CommandNode[] convertCommandsFromHytaleToMinecraft(CommandSender sender) {
+        List<CommandNode> nodes = new ArrayList<>();
+
+        Set<Integer> childInt = new HashSet<>();
+        Map<AbstractCommand, Integer> cmdIndex = new IdentityHashMap<>();
+        for (AbstractCommand command: COMMAND_REGISTRATION.values().stream().filter(cmd -> cmd.hasPermission(sender)).toList()) {
+            if (command.getName() == null) continue;
+            int idx = buildCommandNode(nodes, command, cmdIndex);
             childInt.add(idx);
-            command.getAliases().forEach(alias -> childInt.add(buildAliasNode(alias, idx)));
-            command.getRequiredArguments().forEach(arg -> childInt.add(buildArgumentNode(arg, idx)));
-            command.getOptionalArguments().values().forEach(arg -> childInt.add(buildArgumentNode(arg, idx)));
-        });
+            for (String alias : command.getAliases())
+                childInt.add(buildAliasNode(nodes, alias, idx));
+        };
         CommandNode commandNode = new CommandNode(
                 CommandType.ROOT,
                 false,
@@ -46,22 +50,28 @@ public class MinecraftCommandsConverter {
                 null
         );
         nodes.add(commandNode);
-    }
-
-    public CommandNode[] getCommandNodes() {
         return nodes.toArray(new CommandNode[0]);
     }
 
-    private int buildCommandNode(AbstractCommand command, Map<AbstractCommand, Integer> cmdIndex) {
-        List<Integer> childInt = new ArrayList<>();
-        command.getSubCommands().values().forEach(sub -> {
-            if (sub.getName() == null) return;
-            int subIdx = buildCommandNode(sub, cmdIndex);
+    private int buildCommandNode(List<CommandNode> nodes, AbstractCommand command, Map<AbstractCommand, Integer> cmdIndex) {
+        Set<Integer> childInt = new HashSet<>();
+        for (AbstractCommand sub: command.getSubCommands().values()) {
+            if (sub.getName() == null) continue;
+            int subIdx = buildCommandNode(nodes, sub, cmdIndex);
             childInt.add(subIdx);
-            sub.getAliases().forEach(alias -> childInt.add(buildAliasNode(alias, subIdx)));
-            command.getRequiredArguments().forEach(arg -> childInt.add(buildArgumentNode(arg, subIdx)));
-            command.getOptionalArguments().values().forEach(arg -> childInt.add(buildArgumentNode(arg, subIdx)));
-        });
+
+            for (String alias : sub.getAliases())
+                childInt.add(buildAliasNode(nodes, alias, subIdx));
+        }
+
+//        Integer nextArg = null;
+//        for (RequiredArg<?> arg : command.getRequiredArguments().reversed())
+//            nextArg = buildArgumentNode(nodes, arg, nextArg);
+//        if (nextArg != null)
+//            childInt.add(nextArg);
+//        for (Map.Entry<String, AbstractOptionalArg<?, ?>> arg : command.getOptionalArguments().entrySet())
+//            childInt.add(buildArgumentNode(nodes, arg.getValue(), subIdx));
+
         CommandNode node = new CommandNode(
                 CommandType.LITERAL,
                 childInt.isEmpty(),
@@ -80,7 +90,7 @@ public class MinecraftCommandsConverter {
         return index;
     }
 
-    private int buildAliasNode(String alias, int redirectTo) {
+    private int buildAliasNode(List<CommandNode> nodes, String alias, int redirectTo) {
         CommandNode node = new CommandNode(
                 CommandType.LITERAL,
                 false,
@@ -98,21 +108,21 @@ public class MinecraftCommandsConverter {
         return index;
     }
 
-    private <T> int buildArgumentNode(Argument<?, T> arg, int redirectTo) {
+    private <T> int buildArgumentNode(List<CommandNode> nodes, Argument<?, T> arg, Integer nextArgId) {
         CommandParser parser = getParser(arg.getArgumentType());
         String description = arg.getDescription();
         assert parser != null;
         assert description != null;
         CommandNode node = new CommandNode(
                 CommandType.ARGUMENT,
-                false,
+                nextArgId == null,
                 true,
-                new int[0],
-                OptionalInt.of(redirectTo),
+                nextArgId == null ? new int[0] : new int[] {nextArgId},
+                OptionalInt.empty(),
                 arg.getName(),
                 parser,
                 null,
-                Key.key("")
+                null
         );
         int index = nodes.size();
         nodes.add(node);
@@ -125,14 +135,16 @@ public class MinecraftCommandsConverter {
         if (types == ArgTypes.DOUBLE) return CommandParser.DOUBLE;
         if (types == ArgTypes.INTEGER) return CommandParser.INTEGER;
         if (types == ArgTypes.STRING) return CommandParser.STRING;
+        if (types == ArgTypes.GREEDY_STRING) return CommandParser.STRING;
         if (types == ArgTypes.GAME_PROFILE_LOOKUP) return CommandParser.GAME_PROFILE;
+        if (types == ArgTypes.GAME_PROFILE_LOOKUP_ASYNC) return CommandParser.GAME_PROFILE;
         if (types == ArgTypes.VECTOR3I) return CommandParser.VEC3;
         if (types == ArgTypes.VECTOR2I) return CommandParser.VEC2;
-        //if (types == ArgTypes.COLOR) return CommandParser.COLOR;
+        if (types == ArgTypes.COLOR) return CommandParser.COLOR;
         if (types == ArgTypes.INT_RANGE) return CommandParser.INT_RANGE;
         if (types == ArgTypes.GAME_MODE) return CommandParser.GAMEMODE;
         if (types == ArgTypes.UUID) return CommandParser.UUID;
-        return null;
+        if (types == ArgTypes.PLAYER_UUID) return CommandParser.UUID;
+        return CommandParser.STRING;
     }
-
 }

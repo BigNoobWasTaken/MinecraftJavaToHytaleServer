@@ -23,6 +23,7 @@ import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import org.geysermc.mcprotocollib.network.Session;
 import org.geysermc.mcprotocollib.protocol.MinecraftConstants;
+import org.geysermc.mcprotocollib.protocol.data.game.command.CommandNode;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.Attribute;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.attribute.AttributeType;
 import org.geysermc.mcprotocollib.protocol.data.game.entity.player.Animation;
@@ -190,7 +191,8 @@ public class MinecraftClientConnection extends ClientConnection<ChunkSection, Ch
         ClientboundGameEventPacket minecraftReadyChunksPacket = new ClientboundGameEventPacket(GameEvent.from(13), RespawnScreenValue.from(0));
         this.session.send(minecraftReadyChunksPacket);
 
-        ClientboundCommandsPacket commandsPacket = new ClientboundCommandsPacket(new MinecraftCommandsConverter().getCommandNodes(), 0);
+        CommandNode[] nodes = MinecraftCommandsConverter.INSTANCE.convertCommandsFromHytaleToMinecraft(this.getPlayerRef());
+        ClientboundCommandsPacket commandsPacket = new ClientboundCommandsPacket(nodes, nodes.length - 1);
         this.session.send(commandsPacket);
 
         ChunkCoordIntPair chunkCoords = ChunkCoordIntPair.getChunkCoords(x, z);

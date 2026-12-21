@@ -23,11 +23,11 @@ public class MinecraftServer implements AutoCloseable {
         SessionService sessionService = new SessionService();
         sessionService.setProxy(null);
 
-        SocketAddress ADDRESS = new InetSocketAddress(25565);
+        SocketAddress ADDRESS = new InetSocketAddress(MinecraftServerPropertiesLoader.getServerPort());
         server = new NetworkServer(ADDRESS, MinecraftProtocol::new);
         server.setGlobalFlag(MinecraftConstants.SESSION_SERVICE_KEY, sessionService);
-        server.setGlobalFlag(MinecraftConstants.ENCRYPT_CONNECTION, true);
-        server.setGlobalFlag(MinecraftConstants.SHOULD_AUTHENTICATE, true);
+        server.setGlobalFlag(MinecraftConstants.ENCRYPT_CONNECTION, MinecraftServerPropertiesLoader.isEnforceSecureProfile());
+        server.setGlobalFlag(MinecraftConstants.SHOULD_AUTHENTICATE, MinecraftServerPropertiesLoader.isOnlineMode());
         server.setGlobalFlag(MinecraftConstants.SERVER_INFO_BUILDER_KEY, session ->
                 new ServerStatusInfo(
                         Component.text(HytaleServer.get().getConfig().getMotd()),
@@ -64,7 +64,7 @@ public class MinecraftServer implements AutoCloseable {
 //                        false
 //                ))
 //        );
-        server.setGlobalFlag(MinecraftConstants.SERVER_COMPRESSION_THRESHOLD, 256);
+        server.setGlobalFlag(MinecraftConstants.SERVER_COMPRESSION_THRESHOLD, MinecraftServerPropertiesLoader.getNetworkCompressionThreshold());
 
         server.addListener(new MinecraftCrossplayServerAdapter());
 

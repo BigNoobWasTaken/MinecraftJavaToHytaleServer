@@ -51,6 +51,9 @@ public final class HytaleClientPacketHandlerRegistry extends HandlerRegistry<ToC
         this.addHandler(UpdateServerPlayerList.class, new UpdateServerPlayerListHandler());
         this.addHandler(UpdateServerPlayerListPing.class, new UpdateServerPlayerListPingHandler());
         this.addHandler(ServerInfo.class, new ServerInfoHandler());
+        this.addHandler(ServerMessage.class, new ServerMessageHandler());
+        this.addHandler(Notification.class, new NotificationHandler());
+        this.addHandler(ShowEventTitle.class, new ShowEventTitleHandler());
 
         // inventory
         this.addHandler(SetActiveSlot.class, new SetActiveSlotHandler());
